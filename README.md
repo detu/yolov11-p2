@@ -85,3 +85,6 @@ pip install -r requirements.txt
 * Hongkai Zhu and Xianghua Xie, "Enhanced YOLOv11n for small object detection in UAV imagery: higher accuracy with
   fewer parameters", Scientific Reports 16, 5536 (2026). [PMC12887013](https://pmc.ncbi.nlm.nih.gov/articles/PMC12887013/),
   [doi:10.1038/s41598-026-35301-2](https://doi.org/10.1038/s41598-026-35301-2)
+* Zhou Wang, Yuting Su, Feng Kang, Lijin Wang, Yaohua Lin, Qingshou Wu, Huicheng Li and Zhiling Cai, "PC-YOLO11s: A
+  Lightweight and Effective Feature Extraction Method for Small Target Image Detection", Sensors 25(2), 348 (2025).
+  [doi:10.3390/s25020348](https://www.mdpi.com/1424-8220/25/2/348)
