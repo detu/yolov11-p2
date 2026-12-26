@@ -349,14 +349,17 @@ def load_weight(model, ckpt):
     dst = model.state_dict()
     src = torch.load(ckpt, map_location='cpu', weights_only=False)['model'].float()
 
-    # P3-P5 weights into P2-P5 model: head branches 0, 1, 2 become 1, 2, 3
-    shift = model.head.nl - src.head.nl
+    # Match head branches by stride, since adding P2 or dropping P5 changes their position
+    strides = [int(s) for s in model.head.stride]
+    index = {i: strides.index(int(s)) for i, s in enumerate(src.head.stride) if int(s) in strides}
 
     ckpt = {}
     for k, v in src.state_dict().items():
         if k.startswith(('head.box.', 'head.cls.')):
             name, branch, i, suffix = k.split('.', 3)
-            k = f'{name}.{branch}.{int(i) + shift}.{suffix}'
+            if int(i) not in index:
+                continue
+            k = f'{name}.{branch}.{index[int(i)]}.{suffix}'
         if k in dst and v.shape == dst[k].shape:
             ckpt[k] = v
 

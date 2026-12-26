@@ -20,7 +20,7 @@ data_dir = '../Dataset/COCO'
 
 def train(args, params):
     # Model
-    model = nn.yolo_v11_n(len(params['names']), args.p2)
+    model = nn.yolo_v11_n(len(params['names']), args.p2, not args.no_p5)
     if args.weights:
         model = util.load_weight(model, args.weights)
     model.cuda()
@@ -244,7 +244,7 @@ def test(args, params, model=None):
 def profile(args, params):
     import thop
     shape = (1, 3, args.input_size, args.input_size)
-    model = nn.yolo_v11_n(len(params['names']), args.p2).fuse()
+    model = nn.yolo_v11_n(len(params['names']), args.p2, not args.no_p5).fuse()
 
     model.eval()
     model(torch.zeros(shape))
@@ -266,11 +266,14 @@ def main():
     parser.add_argument('--local_rank', default=0, type=int)
     parser.add_argument('--epochs', default=600, type=int)
     parser.add_argument('--p2', action='store_true', help='add stride-4 detection layer for small objects')
+    parser.add_argument('--no-p5', action='store_true', help='drop stride-32 detection layer, requires --p2')
     parser.add_argument('--weights', default='', type=str, help='pretrained weights to start training from')
     parser.add_argument('--train', action='store_true')
     parser.add_argument('--test', action='store_true')
 
     args = parser.parse_args()
+    if args.no_p5 and not args.p2:
+        parser.error('--no-p5 requires --p2')
 
     args.local_rank = int(os.getenv('LOCAL_RANK', 0))
     args.world_size = int(os.getenv('WORLD_SIZE', 1))

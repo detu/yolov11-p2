@@ -213,10 +213,14 @@ class DarkFPNP2(DarkFPN):
     """
     DarkFPN extended one level down to P2 (stride 4) for small objects, same layout as YOLOv9-P2.
     h1-h6 keep the names and shapes they have in DarkFPN, so P3-P5 weights can be loaded into it.
+    With p5=False the P5 (stride 32) output is dropped; backbone P5 still feeds the top-down path.
     """
 
-    def __init__(self, width, depth, csp):
+    def __init__(self, width, depth, csp, p5=True):
         super().__init__(width, depth, csp)
+        if not p5:
+            self.h5 = None
+            self.h6 = None
         self.h7 = CSP(width[3] + width[3], width[2], depth[5], csp[0], r=2)
         self.h8 = Conv(width[2], width[2], torch.nn.SiLU(), k=3, s=2, p=1)
         self.h9 = CSP(width[2] + width[3], width[3], depth[5], csp[0], r=2)
@@ -230,6 +234,8 @@ class DarkFPNP2(DarkFPN):
         # bottom-up
         p3 = self.h9(torch.cat(tensors=[self.h8(p2), p3], dim=1))
         p4 = self.h4(torch.cat(tensors=[self.h3(p3), p4], dim=1))
+        if self.h6 is None:
+            return p2, p3, p4
         p5 = self.h6(torch.cat(tensors=[self.h5(p4), p5], dim=1))
         return p2, p3, p4, p5
 
@@ -254,7 +260,7 @@ class Head(torch.nn.Module):
     anchors = torch.empty(0)
     strides = torch.empty(0)
 
-    def __init__(self, nc=80, filters=()):
+    def __init__(self, nc=80, filters=(), p3_ch=None):
         super().__init__()
         self.ch = 16  # DFL channels
         self.nc = nc  # number of classes
@@ -262,9 +268,10 @@ class Head(torch.nn.Module):
         self.no = nc + self.ch * 4  # number of outputs per anchor
         self.stride = torch.zeros(self.nl)  # strides computed during build
 
-        # Branch widths follow P3 (third from last), so adding P2 does not change the P3-P5 branches
-        box = max(64, filters[-3] // 4)
-        cls = max(80, filters[-3], self.nc)
+        # Branch widths follow P3, so adding P2 or dropping P5 does not change the other branches
+        p3_ch = p3_ch or filters[0]
+        box = max(64, p3_ch // 4)
+        cls = max(80, p3_ch, self.nc)
 
         self.dfl = DFL(self.ch)
         self.box = torch.nn.ModuleList(torch.nn.Sequential(Conv(x, box,torch.nn.SiLU(), k=3, p=1),
@@ -306,16 +313,19 @@ class Head(torch.nn.Module):
 
 
 class YOLO(torch.nn.Module):
-    def __init__(self, width, depth, csp, num_classes, p2=False):
+    def __init__(self, width, depth, csp, num_classes, p2=False, p5=True):
         super().__init__()
+        assert p2 or p5, 'P5 can only be dropped when P2 is added'
         self.net = DarkNet(width, depth, csp)
-        self.fpn = DarkFPNP2(width, depth, csp) if p2 else DarkFPN(width, depth, csp)
+        self.fpn = DarkFPNP2(width, depth, csp, p5) if p2 else DarkFPN(width, depth, csp)
 
         img_dummy = torch.zeros(1, width[0], 256, 256)
         filters = (width[3], width[4], width[5])
         if p2:
             filters = (width[2], *filters)
-        self.head = Head(num_classes, filters)
+        if not p5:
+            filters = filters[:-1]
+        self.head = Head(num_classes, filters, width[3])
         self.head.stride = torch.tensor([256 / x.shape[-2] for x in self.forward(img_dummy)])
         self.stride = self.head.stride
         self.head.initialize_biases()
@@ -334,43 +344,43 @@ class YOLO(torch.nn.Module):
         return self
 
 
-def yolo_v11_n(num_classes: int = 80, p2: bool = False):
+def yolo_v11_n(num_classes: int = 80, p2: bool = False, p5: bool = True):
     csp = [False, True]
     depth = [1, 1, 1, 1, 1, 1]
     width = [3, 16, 32, 64, 128, 256]
-    return YOLO(width, depth, csp, num_classes, p2)
+    return YOLO(width, depth, csp, num_classes, p2, p5)
 
 
-def yolo_v11_t(num_classes: int = 80, p2: bool = False):
+def yolo_v11_t(num_classes: int = 80, p2: bool = False, p5: bool = True):
     csp = [False, True]
     depth = [1, 1, 1, 1, 1, 1]
     width = [3, 24, 48, 96, 192, 384]
-    return YOLO(width, depth, csp, num_classes, p2)
+    return YOLO(width, depth, csp, num_classes, p2, p5)
 
 
-def yolo_v11_s(num_classes: int = 80, p2: bool = False):
+def yolo_v11_s(num_classes: int = 80, p2: bool = False, p5: bool = True):
     csp = [False, True]
     depth = [1, 1, 1, 1, 1, 1]
     width = [3, 32, 64, 128, 256, 512]
-    return YOLO(width, depth, csp, num_classes, p2)
+    return YOLO(width, depth, csp, num_classes, p2, p5)
 
 
-def yolo_v11_m(num_classes: int = 80, p2: bool = False):
+def yolo_v11_m(num_classes: int = 80, p2: bool = False, p5: bool = True):
     csp = [True, True]
     depth = [1, 1, 1, 1, 1, 1]
     width = [3, 64, 128, 256, 512, 512]
-    return YOLO(width, depth, csp, num_classes, p2)
+    return YOLO(width, depth, csp, num_classes, p2, p5)
 
 
-def yolo_v11_l(num_classes: int = 80, p2: bool = False):
+def yolo_v11_l(num_classes: int = 80, p2: bool = False, p5: bool = True):
     csp = [True, True]
     depth = [2, 2, 2, 2, 2, 2]
     width = [3, 64, 128, 256, 512, 512]
-    return YOLO(width, depth, csp, num_classes, p2)
+    return YOLO(width, depth, csp, num_classes, p2, p5)
 
 
-def yolo_v11_x(num_classes: int = 80, p2: bool = False):
+def yolo_v11_x(num_classes: int = 80, p2: bool = False, p5: bool = True):
     csp = [True, True]
     depth = [2, 2, 2, 2, 2, 2]
     width = [3, 96, 192, 384, 768, 768]
-    return YOLO(width, depth, csp, num_classes, p2)
+    return YOLO(width, depth, csp, num_classes, p2, p5)

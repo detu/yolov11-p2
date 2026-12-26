@@ -25,8 +25,10 @@ pip install -r requirements.txt
 
 * `--p2` adds a stride-4 detection layer, so the model detects at strides 4, 8, 16 and 32
 * Run `bash main.sh $ --train --p2 --weights ./v11_n.pt` to train it starting from P3-P5 weights
+* Add `--no-p5` to also drop the stride-32 layer (strides 4, 8 and 16), as in PC-YOLO11s. The model gets smaller, but
+  expect worse results on large objects
 * Training writes to `./weights/best.pt` and `./weights/last.pt`, so keep the starting weights elsewhere
-* `--test` reads the architecture from `./weights/best.pt`; `--p2` only changes the printed model size
+* `--test` reads the architecture from `./weights/best.pt`; `--p2` and `--no-p5` only change the printed model size
 
 ### Results
 
