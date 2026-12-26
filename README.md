@@ -6,12 +6,9 @@ Based on [jahongir7174/YOLOv11-pt](https://github.com/jahongir7174/YOLOv11-pt), 
 ### Installation
 
 ```
-conda create -n YOLO python=3.10.10
+conda create -n YOLO python=3.12
 conda activate YOLO
-conda install pytorch torchvision torchaudio pytorch-cuda=12.1 -c pytorch -c nvidia
-pip install opencv-python
-pip install PyYAML
-pip install tqdm
+pip install -r requirements.txt
 ```
 
 ### Train
@@ -82,3 +79,9 @@ pip install tqdm
 
 * https://github.com/ultralytics/ultralytics
 * https://github.com/jahongir7174/YOLOv8-pt
+
+#### Papers
+
+* Hongkai Zhu and Xianghua Xie, "Enhanced YOLOv11n for small object detection in UAV imagery: higher accuracy with
+  fewer parameters", Scientific Reports 16, 5536 (2026). [PMC12887013](https://pmc.ncbi.nlm.nih.gov/articles/PMC12887013/),
+  [doi:10.1038/s41598-026-35301-2](https://doi.org/10.1038/s41598-026-35301-2)

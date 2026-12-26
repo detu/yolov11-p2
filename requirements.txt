@@ -1,0 +1,12 @@
+torch>=2.5
+torchvision
+numpy
+opencv-python
+Pillow
+PyYAML
+tqdm
+thop
+matplotlib
+# Only needed for util.export_onnx:
+# onnx
+# onnxscript
