@@ -15,7 +15,7 @@ scale: 0.5000000000000            # image scale (+/- gain)
 shear: 0.0000000000000            # image shear (+/- deg)
 flip_ud: 0.00000000000            # image flip up-down (probability)
 flip_lr: 0.50000000000            # image flip left-right (probability)
-mosaic: 1.000000000000            # image mosaic (probability)
+mosaic: 0.000000000000            # image mosaic (probability)
 mix_up: 0.000000000000            # image mix-up (probability)
 names:
   0: person
