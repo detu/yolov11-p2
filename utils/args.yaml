@@ -2,6 +2,9 @@ min_lr: 0.000100000000            # initial learning rate
 max_lr: 0.010000000000            # maximum learning rate
 momentum: 0.9370000000            # SGD momentum/Adam beta1
 weight_decay: 0.000500            # optimizer weight decay
+adamw_min_lr: 0.0000100           # initial learning rate with --optimizer adamw
+adamw_max_lr: 0.0010000           # maximum learning rate with --optimizer adamw
+adamw_weight_decay: 0.010         # weight decay with --optimizer adamw
 warmup_epochs: 3.00000            # warmup epochs
 box: 7.500000000000000            # box loss gain
 cls: 0.500000000000000            # cls loss gain

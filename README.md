@@ -30,6 +30,11 @@ pip install -r requirements.txt
 * Training writes to `./weights/best.pt` and `./weights/last.pt`, so keep the starting weights elsewhere
 * `--test` reads the architecture from `./weights/best.pt`; `--p2` and `--no-p5` only change the printed model size
 
+### Optimizer
+
+* `--optimizer sgd` (default) uses `max_lr`, `min_lr` and `weight_decay` from `utils/args.yaml`
+* `--optimizer adamw` uses `adamw_max_lr`, `adamw_min_lr` and `adamw_weight_decay` instead
+
 ### Results
 
 | Version | Epochs | Box mAP |                                                                              Download |

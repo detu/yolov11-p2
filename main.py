@@ -26,11 +26,21 @@ def train(args, params):
     model.cuda()
 
     # Optimizer
+    if args.optimizer == 'adamw':
+        # AdamW needs its own learning rate and weight decay, the scheduler reads max_lr and min_lr
+        params['min_lr'] = params['adamw_min_lr']
+        params['max_lr'] = params['adamw_max_lr']
+        params['weight_decay'] = params['adamw_weight_decay']
+
     accumulate = max(round(64 / (args.batch_size * args.world_size)), 1)
     params['weight_decay'] *= args.batch_size * args.world_size * accumulate / 64
 
-    optimizer = torch.optim.SGD(util.set_params(model, params['weight_decay']),
-                                params['min_lr'], params['momentum'], nesterov=True)
+    if args.optimizer == 'adamw':
+        optimizer = torch.optim.AdamW(util.set_params(model, params['weight_decay']),
+                                      params['min_lr'], betas=(params['momentum'], 0.999))
+    else:
+        optimizer = torch.optim.SGD(util.set_params(model, params['weight_decay']),
+                                    params['min_lr'], params['momentum'], nesterov=True)
 
     # EMA
     ema = util.EMA(model) if args.local_rank == 0 else None
@@ -268,6 +278,7 @@ def main():
     parser.add_argument('--p2', action='store_true', help='add stride-4 detection layer for small objects')
     parser.add_argument('--no-p5', action='store_true', help='drop stride-32 detection layer, requires --p2')
     parser.add_argument('--weights', default='', type=str, help='pretrained weights to start training from')
+    parser.add_argument('--optimizer', default='sgd', choices=['sgd', 'adamw'])
     parser.add_argument('--train', action='store_true')
     parser.add_argument('--test', action='store_true')
 
